@@ -195,6 +195,11 @@ Options:
 
         try {
             const parsedBody = req.method === 'POST' ? await readJsonBody(req) : undefined;
+            const rpcSummary = Array.isArray(parsedBody)
+                ? parsedBody.map((m: any) => m?.method).filter(Boolean).join(',')
+                : (parsedBody as any)?.method;
+            const toolName = (parsedBody as any)?.params?.name;
+            console.log(`[MCP HTTP] ${req.method} ${requestUrl.pathname}${rpcSummary ? ` method=${rpcSummary}` : ''}${toolName ? ` tool=${toolName}` : ''}`);
             const sessionIdHeader = req.headers['mcp-session-id'];
             const sessionId = Array.isArray(sessionIdHeader) ? sessionIdHeader[0] : sessionIdHeader;
 
