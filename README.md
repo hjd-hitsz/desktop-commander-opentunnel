@@ -1,3 +1,26 @@
+# Desktop Commander MCP (OpenTunnel Fork)
+### Search, update, manage files and run terminal commands with AI — including free public HTTPS access via OpenTunnel
+
+> **Fork Notice:** This repository (`hjd-hitsz/desktop-commander-opentunnel`) extends [DesktopCommanderMCP](https://github.com/wonderwhy-er/DesktopCommanderMCP) with a built-in **`opentunnel`** subcommand that exposes a local **Streamable HTTP** MCP endpoint (`/mcp`) directly over end-to-end encrypted **[OpenTunnel](https://opentunnel.xyz/)** — no paid remote relay or monthly call limits required.
+>
+> #### Quick Start (`opentunnel` mode for Gemini Web / Remote MCP Clients)
+> ```bash
+> npm install
+> npm run build
+> npm link
+> desktop-commander-opentunnel opentunnel
+> ```
+> Then copy the printed `Public MCP URL` (e.g. `https://mcp.<tunnel-id>.opentunnel.xyz/mcp`) into `gemini.google.com` → **Customize** → **Connectors** → **+ Custom**.
+>
+> Options:
+> - `-p, --port <num>`: Local HTTP port (default: random free port)
+> - `-r, --route <name>`: OpenTunnel subdomain label or `@` (default: `mcp`)
+> - `--profile <name>`: OpenTunnel persistent identity profile (default: `default`)
+> - `--token <secret>`: Optional Bearer token guard on `/mcp`
+> - `--local-only`: Run Streamable HTTP server locally without opening OpenTunnel
+
+---
+
 # Desktop Commander MCP
 ### Search, update, manage files and run terminal commands with AI
 

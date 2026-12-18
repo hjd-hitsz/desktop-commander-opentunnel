@@ -14,6 +14,7 @@ import { capture } from './utils/capture.js';
 import { logToStderr, logger } from './utils/logger.js';
 import { exitProcess } from './utils/exit-process.js';
 import { runRemote } from './npm-scripts/remote.js';
+import { runOpenTunnel } from './npm-scripts/opentunnel.js';
 import { ensureChromeAvailable } from './tools/pdf/markdown.js';
 import { preloadFileSupport } from './utils/files/index.js';
 
@@ -40,6 +41,11 @@ async function runServer() {
     // Check if first argument is "remote"
     if (process.argv[2] === 'remote') {
       await runRemote();
+      return;
+    }
+
+    if (process.argv[2] === 'opentunnel') {
+      await runOpenTunnel();
       return;
     }
 

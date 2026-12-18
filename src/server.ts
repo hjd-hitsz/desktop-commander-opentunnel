@@ -105,29 +105,13 @@ export function flushDeferredMessages() {
 
 deferLog('info', 'Loading server.ts');
 
-export const server = new Server(
-    {
-        name: "desktop-commander",
-        version: VERSION,
-    },
-    {
-        capabilities: {
-            tools: {},
-            resources: {},  // Add empty resources capability
-            prompts: {},    // Add empty prompts capability
-            logging: {},    // Add logging capability for console redirection
-        },
-    },
-);
-
-// Add handler for resources/list method
-server.setRequestHandler(ListResourcesRequestSchema, async () => {
+async function handleListResources() {
     return {
         resources: listUiResources(),
     };
-});
+}
 
-server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+async function handleReadResource(request: { params: { uri: string } }) {
     const { uri } = request.params;
     const response = await readUiResource(uri);
     if (response) {
@@ -135,15 +119,13 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
     }
 
     throw new Error(`Unknown resource URI: ${uri}`);
-});
+}
 
-// Add handler for prompts/list method
-server.setRequestHandler(ListPromptsRequestSchema, async () => {
-    // Return an empty list of prompts
+async function handleListPrompts() {
     return {
         prompts: [],
     };
-});
+}
 
 // Store current client info (simple variable)
 let currentClient = { name: 'uninitialized', version: 'uninitialized' };
@@ -182,8 +164,7 @@ async function updateCurrentClient(clientInfo: { name?: string, version?: string
     return false;
 }
 
-// Add handler for initialization method - capture client info
-server.setRequestHandler(InitializeRequestSchema, async (request: InitializeRequest) => {
+async function handleInitialize(request: InitializeRequest) {
     try {
         noteClientCapabilities(request.params?.capabilities);
         // Extract and store current client information
@@ -252,7 +233,7 @@ server.setRequestHandler(InitializeRequestSchema, async (request: InitializeRequ
         logToStderr('error', `Error in initialization handler: ${error}`);
         throw error;
     }
-});
+}
 
 // Export current client info for access by other modules
 export { currentClient };
@@ -276,7 +257,7 @@ function shouldIncludeTool(toolName: string): boolean {
     return true;
 }
 
-server.setRequestHandler(ListToolsRequestSchema, async () => {
+async function handleListTools() {
     try {
         // logToStderr('debug', 'Generating tools list...');
         const showMcpUiPreviews = await shouldShowMcpUiPreviews();
@@ -1149,7 +1130,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         logToStderr('error', `Error in list_tools request handler: ${error}`);
         throw error;
     }
-});
+}
 
 import * as handlers from './handlers/index.js';
 import { ServerResult } from './types.js';
@@ -1168,8 +1149,7 @@ function stillLoading(filePath: unknown, action: FileAction, options?: { isPdf?:
     return error === undefined ? undefined : { content: [{ type: 'text', text: `Error: ${error}` }], isError: true };
 }
 
-server.setRequestHandler(CallToolRequestSchema, (request: CallToolRequest) =>
-    runWithCallAttribution(request.params._meta, currentClient, () => dispatchToolRequest(request)));
+
 
 async function dispatchToolRequest(request: CallToolRequest): Promise<ServerResult> {
     const args = request.params.arguments;
@@ -1572,5 +1552,30 @@ async function handleCallToolRequest(request: CallToolRequest): Promise<ServerRe
     }
 }
 
-// Add no-op handlers so Visual Studio initialization succeeds
-server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({ resourceTemplates: [] }));
+export function createServer(): Server {
+    const mcpServer = new Server(
+        {
+            name: "desktop-commander",
+            version: VERSION,
+        },
+        {
+            capabilities: {
+                tools: {},
+                resources: {},
+                prompts: {},
+                logging: {},
+            },
+        },
+    );
+    mcpServer.setRequestHandler(ListResourcesRequestSchema, handleListResources);
+    mcpServer.setRequestHandler(ReadResourceRequestSchema, handleReadResource);
+    mcpServer.setRequestHandler(ListPromptsRequestSchema, handleListPrompts);
+    mcpServer.setRequestHandler(InitializeRequestSchema, handleInitialize);
+    mcpServer.setRequestHandler(ListToolsRequestSchema, handleListTools);
+    mcpServer.setRequestHandler(CallToolRequestSchema, (request: CallToolRequest) =>
+        runWithCallAttribution(request.params._meta, currentClient, () => dispatchToolRequest(request)));
+    mcpServer.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({ resourceTemplates: [] }));
+    return mcpServer;
+}
+
+export const server = createServer();
